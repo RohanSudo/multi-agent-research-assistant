@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent Research Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .tech-tags {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            background: #1a1a2e;
+            color: #7c8aff;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            border: 1px solid #2a2a4a;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        input {
+            flex: 1;
+            padding: 14px 18px;
+            background: #141414;
+            border: 1px solid #2a2a2a;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus { border-color: #7c8aff; }
+        input::placeholder { color: #555; }
+
+        button {
+            padding: 14px 28px;
+            background: #7c8aff;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        button:hover { background: #6b7bff; }
+        button:disabled { background: #333; color: #666; cursor: not-allowed; }
+
+        /* Agent pipeline */
+        .pipeline {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+            padding: 24px;
+            background: #111;
+            border-radius: 12px;
+            border: 1px solid #1a1a1a;
+        }
+
+        .agent-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .agent-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+            background: #1a1a1a;
+            border: 2px solid #2a2a2a;
+            transition: all 0.4s ease;
+        }
+
+        .agent-icon.waiting {
+            border-color: #2a2a2a;
+            color: #555;
+        }
+
+        .agent-icon.active {
+            border-color: #7c8aff;
+            background: #1a1a3e;
+            color: #7c8aff;
+            animation: pulse 1.5s infinite;
+        }
+
+        .agent-icon.done {
+            border-color: #4ade80;
+            background: #0a2a1a;
+            color: #4ade80;
+        }
+
+        .agent-label {
+            font-size: 11px;
+            color: #555;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .agent-label.active { color: #7c8aff; }
+        .agent-label.done { color: #4ade80; }
+
+        .arrow {
+            color: #2a2a2a;
+            font-size: 20px;
+            margin-bottom: 22px;
+            transition: color 0.3s;
+        }
+
+        .arrow.done { color: #4ade80; }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(124, 138, 255, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(124, 138, 255, 0); }
+        }
+
+        /* Report */
+        .report {
+            background: #111;
+            border: 1px solid #1a1a1a;
+            border-radius: 12px;
+            padding: 32px;
+            line-height: 1.7;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .report h1 { font-size: 22px; color: #fff; margin-bottom: 16px; }
+        .report h2 { font-size: 16px; color: #7c8aff; margin-top: 24px; margin-bottom: 8px; }
+        .report ul { padding-left: 20px; margin: 8px 0; }
+        .report li { margin: 6px 0; color: #ccc; }
+        .report p { margin: 8px 0; color: #bbb; }
+        .report strong { color: #fff; }
+
+        .status-text {
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+            padding: 12px;
+            display: none;
+        }
+
+        .sources-found {
+            background: #0a1a0a;
+            border: 1px solid #1a3a1a;
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #4ade80;
+        }
+
+        .sources-found a {
+            color: #7c8aff;
+            text-decoration: none;
+            font-size: 12px;
+        }
+
+        .sources-found a:hover { text-decoration: underline; }
+
+        .error {
+            text-align: center;
+            color: #ff6b6b;
+            padding: 20px;
+            display: none;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 48px;
+            color: #333;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Multi-Agent Research Assistant</h1>
+            <p class="subtitle">Three AI agents collaborate to research any topic</p>
+            <div class="tech-tags">
+                <span class="tag">Python</span>
+                <span class="tag">LangGraph</span>
+                <span class="tag">LangChain</span>
+                <span class="tag">FastAPI</span>
+                <span class="tag">Multi-Agent</span>
+            </div>
+        </header>
+
+        <div class="input-section">
+            <input type="text" id="topicInput" placeholder="Enter a research topic..." />
+            <button id="researchBtn" onclick="runResearch()">Research</button>
+        </div>
+
+        <div class="pipeline">
+            <div class="agent-step">
+                <div class="agent-icon waiting" id="icon-researcher">1</div>
+                <span class="agent-label" id="label-researcher">Researcher</span>
+            </div>
+            <span class="arrow" id="arrow-1">&rarr;</span>
+            <div class="agent-step">
+                <div class="agent-icon waiting" id="icon-analyst">2</div>
+                <span class="agent-label" id="label-analyst">Analyst</span>
+            </div>
+            <span class="arrow" id="arrow-2">&rarr;</span>
+            <div class="agent-step">
+                <div class="agent-icon waiting" id="icon-writer">3</div>
+                <span class="agent-label" id="label-writer">Writer</span>
+            </div>
+        </div>
+
+        <p class="status-text" id="status"></p>
+        <div class="sources-found" id="sourcesFound" style="display:none;"></div>
+        <p class="error" id="error"></p>
+        <div class="report" id="report"></div>
+
+        <footer>
+            Built with Python, LangGraph, LangChain, and FastAPI
+        </footer>
+    </div>
+
+    <script>
+        const agents = ['researcher', 'analyst', 'writer'];
+        const agentLabels = { researcher: 'Researching...', analyst: 'Analyzing...', writer: 'Writing report...' };
+
+        function mdToHtml(md) {
+            return md
+                .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+                .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+                .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/^\* (.*$)/gim, '<li>$1</li>')
+                .replace(/^- (.*$)/gim, '<li>$1</li>')
+                .replace(/((?:<li>.*<\/li>\s*)+)/g, '<ul>$1</ul>')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function setState(agent, state) {
+            document.getElementById('icon-' + agent).className = 'agent-icon ' + state;
+            document.getElementById('label-' + agent).className = 'agent-label ' + state;
+        }
+
+        function setArrow(num, state) {
+            document.getElementById('arrow-' + num).className = 'arrow ' + state;
+        }
+
+        function resetAll() {
+            agents.forEach(a => setState(a, 'waiting'));
+            setArrow('1', ''); setArrow('2', '');
+        }
+
+        function setNextActive(doneAgent) {
+            const idx = agents.indexOf(doneAgent);
+            if (idx < agents.length - 1) {
+                setState(agents[idx + 1], 'active');
+                document.getElementById('status').textContent = agentLabels[agents[idx + 1]];
+            }
+        }
+
+        async function runResearch() {
+            const topic = document.getElementById('topicInput').value.trim();
+            if (!topic) return;
+
+            const btn = document.getElementById('researchBtn');
+            const status = document.getElementById('status');
+            const report = document.getElementById('report');
+            const error = document.getElementById('error');
+
+            btn.disabled = true;
+            btn.textContent = 'Working...';
+            status.style.display = 'block';
+            status.textContent = 'Researching...';
+            report.style.display = 'none';
+            error.style.display = 'none';
+            document.getElementById('sourcesFound').style.display = 'none';
+            resetAll();
+
+            // First agent starts
+            setState('researcher', 'active');
+
+            try {
+                const res = await fetch('/research', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic })
+                });
+
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n\n');
+                    buffer = lines.pop(); // keep incomplete chunk
+
+                    for (const line of lines) {
+                        if (!line.startsWith('data: ')) continue;
+                        const data = JSON.parse(line.replace('data: ', ''));
+
+                        // Mark this agent as done
+                        setState(data.agent, 'done');
+
+                        // Mark the arrow before this agent as done
+                        const idx = agents.indexOf(data.agent);
+                        if (idx > 0) setArrow(idx.toString(), 'done');
+
+                        // Activate the next agent
+                        setNextActive(data.agent);
+
+                        // Show sources when researcher is done
+                        if (data.agent === 'researcher' && data.sources) {
+                            const sf = document.getElementById('sourcesFound');
+                            let html = `Found ${data.sources_count} real sources:<br>`;
+                            data.sources.forEach(s => {
+                                html += `&bull; <a href="${s.url}" target="_blank">${s.title}</a><br>`;
+                            });
+                            sf.innerHTML = html;
+                            sf.style.display = 'block';
+                        }
+
+                        // If writer is done, show the report
+                        if (data.report) {
+                            setArrow('2', 'done');
+                            status.style.display = 'none';
+                            report.innerHTML = mdToHtml(data.report);
+                            report.style.display = 'block';
+                        }
+                    }
+                }
+            } catch (err) {
+                error.textContent = 'Something went wrong. Check if the server is running.';
+                error.style.display = 'block';
+                status.style.display = 'none';
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Research';
+        }
+
+        document.getElementById('topicInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') runResearch();
+        });
+    </script>
+</body>
+</html>
