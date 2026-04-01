@@ -64,7 +64,7 @@ Each agent's progress streams to the UI in real time via Server-Sent Events (SSE
 
 ```bash
 # Clone
-git clone https://github.com/YOUR_USERNAME/multi-agent-research-assistant.git
+git clone https://github.com/RohanSudo/multi-agent-research-assistant.git
 cd multi-agent-research-assistant
 
 # Install dependencies
